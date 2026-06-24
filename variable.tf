@@ -1,0 +1,10 @@
+variable "rg"{}
+variable "vnet"{}
+variable "subnet"{}
+variable "nic"{}
+variable "vm"{}
+variable "networkpeering"{}
+variable "nsg"{}
+variable "publicip"{}
+variable "bastion"{}
+variable "nicnsg_association"{}
