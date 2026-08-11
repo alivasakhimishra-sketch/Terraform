@@ -3,10 +3,7 @@ resource_group = {
     name     = "emmyrg"
     location = "koreacentral"
   }
-  rg2 = {
-    name     = "emmyrg1"
-    location = "koreacentral"
-  }
+ 
 }
 virtual_network = {
   vnet1 = {
