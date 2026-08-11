@@ -1,0 +1,170 @@
+name: Terraform CI/CD
+
+on:
+
+  # Run when pushing to feature branch or main
+  push:
+    branches:
+      - main
+      - features/mcp
+
+  # Run when creating/updating PR targeting main
+  pull_request:
+    branches:
+      - main
+
+
+permissions:
+  id-token: write
+  contents: read
+
+
+jobs:
+
+  # =========================================================
+  # TERRAFORM PLAN
+  # =========================================================
+
+  terraform-plan:
+
+    name: Terraform Plan
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # -------------------------------------------------------
+      # Checkout
+      # -------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+
+      # -------------------------------------------------------
+      # Setup Terraform
+      # -------------------------------------------------------
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+
+      # -------------------------------------------------------
+      # Azure Login
+      # -------------------------------------------------------
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+
+      # -------------------------------------------------------
+      # Terraform Format
+      # -------------------------------------------------------
+
+      - name: Terraform Format Check
+        working-directory: ./env/dev
+        run: terraform fmt -recursive
+
+
+      # -------------------------------------------------------
+      # Terraform Init
+      # -------------------------------------------------------
+
+      - name: Terraform Init
+        working-directory: ./env/dev
+        run: terraform init
+
+
+      # -------------------------------------------------------
+      # Terraform Validate
+      # -------------------------------------------------------
+
+      - name: Terraform Validate
+        working-directory: ./env/dev
+        run: terraform validate
+
+
+      # -------------------------------------------------------
+      # Terraform Plan
+      # -------------------------------------------------------
+
+      - name: Terraform Plan
+        working-directory: ./env/dev
+        run: terraform plan
+
+
+  # =========================================================
+  # TERRAFORM APPLY
+  # =========================================================
+
+  terraform-apply:
+
+    name: Terraform Apply
+
+    needs: terraform-plan
+
+    # =======================================================
+    # APPLY ONLY ON MAIN
+    # =======================================================
+
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+
+    steps:
+
+      # -------------------------------------------------------
+      # Checkout
+      # -------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+
+      # -------------------------------------------------------
+      # Setup Terraform
+      # -------------------------------------------------------
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+
+      # -------------------------------------------------------
+      # Azure Login
+      # -------------------------------------------------------
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+
+      # -------------------------------------------------------
+      # Terraform Init
+      # -------------------------------------------------------
+
+      - name: Terraform Init
+        working-directory: ./env/dev
+        run: terraform init
+
+
+      # -------------------------------------------------------
+      # Terraform Apply
+      # -------------------------------------------------------
+
+      - name: Terraform Apply
+        working-directory: ./env/dev
+        run: terraform apply -auto-approve
