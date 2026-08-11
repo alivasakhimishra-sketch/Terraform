@@ -6,7 +6,7 @@ on:
   push:
     branches:
       - main
-      - features/mcp
+      - feature/*
 
   # Run when creating/updating PR targeting main
   pull_request:
